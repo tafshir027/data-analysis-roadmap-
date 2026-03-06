@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>অ্যানালাইসিস অ্যাটলাস · আলট্রা ডিটেইল ডেটা ম্যাপ</title>
+    <!-- Font Awesome 6 (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: #080b14;
+            color: #eef3ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2.5rem 1.5rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* dark rich background orbs */
+        .nebula {
+            position: absolute;
+            width: 800px;
+            height: 800px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 20% 30%, #19355b, #101b2b);
+            filter: blur(140px);
+            opacity: 0.4;
+            z-index: 0;
+            animation: nebulaDrift 25s infinite alternate;
+        }
+        .nebula-right { bottom: -300px; right: -200px; background: #2e1d47; width: 700px; height: 700px; filter: blur(150px); animation-duration: 30s; }
+        .nebula-center { top: 10%; left: 30%; width: 600px; height: 600px; background: #12455f; filter: blur(160px); opacity: 0.3; animation: nebulaDrift 20s reverse; }
+        @keyframes nebulaDrift {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(70px, 50px) scale(1.4); }
+        }
+
+        /* main atlas container */
+        .atlas {
+            position: relative;
+            z-index: 30;
+            max-width: 1600px;
+            width: 100%;
+            background: rgba(6, 12, 24, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(78, 130, 240, 0.2);
+            border-radius: 4rem;
+            padding: 2.5rem 2.2rem;
+            box-shadow: 0 40px 80px -20px #000, 0 0 0 1px rgba(90, 160, 255, 0.1) inset;
+        }
+
+        /* header */
+        .atlas-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+        }
+        .title-block h1 {
+            font-size: 3.2rem;
+            font-weight: 700;
+            background: linear-gradient(145deg, #e1edff, #ccd3ff, #f1d0e8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.02em;
+        }
+        .map-indicator {
+            background: #0f1a2f;
+            border: 1px solid #395e9e;
+            border-radius: 70px;
+            padding: 0.6rem 2rem;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 0.5rem;
+            width: fit-content;
+            color: #b8dcff;
+        }
+        .map-indicator i { color: #6bc5ff; filter: drop-shadow(0 0 7px #0080ff); }
+
+        .tool-symbols {
+            display: flex;
+            gap: 2rem;
+            background: #0b1427b0;
+            padding: 1rem 2.5rem;
+            border-radius: 80px;
+            border: 1px solid #4f76b3;
+            font-size: 2.8rem;
+            backdrop-filter: blur(6px);
+        }
+        .tool-symbols i { transition: 0.2s; filter: drop-shadow(0 0 10px #2870c0); }
+        .tool-symbols i:hover { transform: translateY(-7px); filter: drop-shadow(0 0 25px #8fcbff); }
+        .fa-excel { color: #3cdb4a; } .fa-powerbi { color: #f2c53b; } .fa-python { color: #5fa3e6; } .fa-database { color: #faa534; }
+
+        /* =====  ম্যাপ গ্রিড — প্রতিটি টপিক আলাদা কার্ড  ===== */
+        .master-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 3rem;
+            margin: 3rem 0 2.5rem;
+        }
+
+        /* প্রতিটি টুল সেকশন (excel, powerbi, python, sql) */
+        .tool-section {
+            background: rgba(0, 8, 18, 0.3);
+            border-radius: 3.5rem;
+            padding: 1.8rem 1.5rem 2rem 1.5rem;
+            border: 1px solid #2a4070;
+            backdrop-filter: blur(4px);
+        }
+
+        .tool-section-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 2.2rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            padding-left: 1rem;
+        }
+        .tool-section-title i { font-size: 2.8rem; }
+        .title-excel i { color: #4be05b; } .title-powerbi i { color: #f7cd5c; } .title-python i { color: #6ea9f0; } .title-sql i { color: #fbb360; }
+
+        /* টপিক কার্ডের গ্রিড — প্রতিটি টপিক আলাদা কার্ড */
+        .topic-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.8rem;
+        }
+
+        /* অতি বিস্তারিত কার্ড */
+        .topic-card {
+            background: rgba(14, 22, 38, 0.9);
+            backdrop-filter: blur(8px);
+            border-radius: 2.2rem;
+            padding: 1.8rem 1.5rem 1.8rem 1.8rem;
+            border: 1px solid rgba(75, 130, 240, 0.3);
+            box-shadow: 0 20px 30px -20px #000;
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .topic-card:hover {
+            transform: translateY(-8px) scale(1.01);
+            background: rgba(20, 30, 50, 0.95);
+            border-color: #6d9eff;
+            box-shadow: 0 30px 50px -15px #001b4d;
+        }
+
+        /* এক্সেলের জন্য ঘাসের রেখা, পাইথনের জন্য নীল রেখা — ইনডিকেটর */
+        .excel-topic { border-left: 6px solid #37d54a; }
+        .powerbi-topic { border-left: 6px solid #f2c53b; }
+        .python-topic { border-left: 6px solid #5294e0; }
+        .sql-topic { border-left: 6px solid #fcac4a; }
+
+        .topic-card h4 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            background: linear-gradient(90deg, #ffffff, #d6e5ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* বিস্তারিত বিষয়ের তালিকা — এখানে প্রতিটি টপিকের সাব-টপিক */
+        .micro-topic-list {
+            list-style: none;
+            margin: 0.8rem 0 0.8rem;
+            flex-grow: 1;
+        }
+        .micro-topic-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.98rem;
+            color: #c9d9fc;
+            margin-bottom: 0.75rem;
+            line-height: 1.4;
+            border-bottom: 1px dotted #2a3c60;
+            padding-bottom: 0.6rem;
+        }
+        .micro-topic-list li:last-child { border-bottom: none; }
+        .micro-topic-list li i {
+            color: #6fc3ff;
+            font-size: 1rem;
+            min-width: 1.3rem;
+            padding-top: 0.2rem;
+        }
+
+        /* ডিউরেশন / লেভেল ব্যাজ */
+        .topic-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #b0cbfa;
+            background: #0c1a2e;
+            padding: 0.5rem 1rem;
+            border-radius: 40px;
+            border: 1px solid #324e7c;
+        }
+        .topic-meta i { color: #ffcd7e; margin-right: 5px; }
+
+        /* কানেক্টর (visual mapping between sections) */
+        .section-connector {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            color: #3b619b;
+            font-size: 1.8rem;
+            margin: 0.5rem 0 -0.8rem;
+        }
+        .section-connector i { 
+            opacity: 0.7;
+            animation: flowDown 3s infinite;
+        }
+        @keyframes flowDown {
+            0% { transform: translateY(-3px); opacity: 0.4; }
+            50% { transform: translateY(4px); opacity: 1; text-shadow: 0 0 10px #4e9eff; }
+            100% { transform: translateY(-3px); opacity: 0.4; }
+        }
+
+        /* ফুটার (এনরোল) */
+        .enroll-zone {
+            margin-top: 3rem;
+            background: #0b1429b0;
+            backdrop-filter: blur(14px);
+            border-radius: 100px;
+            padding: 1.5rem 2.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #4461a0;
+        }
+        .enroll-stats {
+            display: flex;
+            gap: 2.5rem;
+            flex-wrap: wrap;
+        }
+        .stat-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #c9deff;
+        }
+        .stat-badge i { font-size: 2rem; color: #f7cd7c; }
+        .enroll-btn {
+            background: linear-gradient(125deg, #1f3760, #12213b);
+            border: 1px solid #6f95f0;
+            color: white;
+            padding: 1.1rem 3rem;
+            border-radius: 70px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 0 30px #1d4cb0;
+            transition: 0.2s;
+        }
+        .enroll-btn:hover {
+            background: #274882;
+            border-color: #9cb9ff;
+            box-shadow: 0 0 45px #3a6ed9;
+            transform: scale(1.02);
+            cursor: default;
+        }
+
+        /* রেসপন্সিভ */
+        @media (max-width: 700px) {
+            .atlas-header { flex-direction: column; align-items: start; }
+            .topic-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="nebula"></div>
+    <div class="nebula nebula-right"></div>
+    <div class="nebula nebula-center"></div>
+
+    <div class="atlas">
+        <!-- header -->
+        <div class="atlas-header">
+            <div class="title-block">
+                <h1>📡 ডেটা অ্যানালাইসিস রোডম্যাপ </h1>
+                <div class="map-indicator">
+                    <i class="fa-regular fa-map"></i> Excel · Power BI · Python · SQL <i class="fa-regular fa-arrow-right"></i> tutorials Point Bangladesh
+                </div>
+            </div>
+            <div class="tool-symbols">
+                <i class="fa-regular fa-file-excel fa-excel"></i>
+                <i class="fa-brands fa-microsoft fa-powerbi"></i>
+                <i class="fa-brands fa-python fa-python"></i>
+                <i class="fa-solid fa-database fa-database"></i>
+            </div>
+        </div>
+
+        <!-- পুরো ম্যাপ -->
+        <div class="master-grid">
+
+            <!-- 📗 EXCEL সেকশন — ১০+ টি আলাদা টপিক কার্ড -->
+            <div class="tool-section">
+                <div class="tool-section-title title-excel"><i class="fa-regular fa-file-excel"></i> <span>Excel · বিস্তারিত টপিক ম্যাপ</span></div>
+                <div class="topic-grid">
+                    <!-- 1 -->
+                    <div class="topic-card excel-topic">
+                        <h4>সূত্র ও ফাংশন</h4>
+                        <ul class="micro-topic-list">
+                            <li><i class="fa-regular fa-circle-check"></i> SUM, AVERAGE, COUNT, COUNTA, MAX, MIN</li>
+                            <li><i class="fa-regular fa-circle-check"></i> IF, IFS, SWITCH — লজিক্যাল ফাংশন</li>
+                            <li><i class="fa-regular fa-circle-check"></i> VLOOKUP, HLOOKUP, XLOOKUP, INDEX-MATCH</li>
+                            <li><i class="fa-regular fa-circle-check"></i> TEXT, DATE, TIME ফাংশন (TODAY, DATEDIF)</li>
+                        </ul>
+                        <div class="topic-meta"><span><i class="fa-regular fa-clock"></i> ৮ ঘন্টা</span> <span><i class="fa-regular fa-star"></i> লেভেল ১</span></div>
+                    </div>
+                    <!-- 2 -->
+                    <div class="topic-card excel-topic">
+                        <h4>পিভট টেবিল</h4>
+                        <ul class="micro-topic-list">
+                            <li><i class="fa-regular fa-circle-check"></i> পিভট টেবিল তৈরি ও কাস্টমাইজেশন</li>
+                            <li><i class="fa-regular fa-circle-check"></i> গ্রুপিং (তারিখ, সংখ্যা, টেক্সট)</li>
+                            <li><i class="fa-regular fa-circle-check"></i> ক্যালকুলেটেড ফিল্ড ও আইটেম</li>
+                            <li><i class="fa-regular fa-circle-check"></i> GETPIVOTDATA ফাংশন ও স্লাইসার</li>
+                        </ul>
+                        <div class="topic-meta"><span><i class="fa-regular fa-clock"></i> ৬ ঘন্টা</span> <span><i class="fa-regular fa-star"></i> লেভেল ২</span></div>
+                    </div>
+                    <!-- 3 -->
+                    <div class="topic-card excel-topic">
+                        <h4>পাওয়ার কোয়েরি</h4>
+                        <ul class="micro-topic-list">
+                            <li><i class="fa-regular fa-circle-check"></i> ডেটা ইমপোর্ট (CSV, PDF, ওয়েব, ফোল্ডার)</li>
+                            <li><i class="fa-regular fa-circle-check"></i> মার্জ, অ্যাপেন্ড, পিভট ও আনপিভট</li>
+                            <li><i class="fa-regular fa-circle-check"></i> কন্ডিশনাল কলাম, কাস্টম কলাম (M code)</li>
+                            <li><i class="fa-regular fa-circle-check"></i> কোয়েরি রিফ্রেশ ও প্যারামিটার ব্যবহার</li>
+                        </ul>
+                        <div class="topic-meta"><span><i class="fa-regular fa-clock"></i> ১০ ঘন্টা</span> <span><i class="fa-regular fa-star"></i> লেভেল ২</span></div>
+                    </div>
+                    <!-- 4 -->
+                    <div class="topic-card excel-topic">
+                        <h4>চার্ট ও ভিজুয়াল</h4>
+                        <ul class="micro-topic-list">
+                            <li><i class="fa-regular fa-circle-check"></i> কলাম, লাইন, পাই, বার, কম্বো চার্ট</li>
+                            <li><i class="fa-regular fa-circle-check"></i> ওয়াটারফল, সানবার্স্ট, ম্যাপ চার্ট</li>
+                            <li><i class="fa-regular fa-circle-check"></i> স্পার্কলাইন ও শর্তসাপেক্ষ ফরম্যাটিং</li>
+                            <li><i class="fa-regular fa-circle-check"></i> ডায়নামিক চার্ট (ফর্ম কন্ট্রোল)</li>
+                        </ul>
+                        <div class="topic-meta"><span><i class="fa-regular fa-clock"></i> ৭ ঘন্টা</span> <span><i class="fa-regular fa-star"></i> লেভেল ২</span></div>
+                    </div>
+                    <!-- 5 -->
+                    <div class="topic-card excel-topic">
+                        <h4>পাওয়ার পিভট & DAX</h4>
+                        <ul class="micro-topic-list">
+                            <li><i class="fa-regular fa-circle-check"></i> ডেটা মডেল ও রিলেশনশিপ</li>
+                            <li><i class="fa-regular fa-circle-check"></i> CALCULATE, FILTER, ALL, SUMX</li>
+                            <li><i class="fa-regular fa-circle-check"></i> সময় বুদ্ধিমত্তা (TOTALYTD, SAMEPERIODLASTYEAR)</li>
+                            <li><i class="fa-regular fa-circle-check"></i> কিপিআই ও মেজার তৈরি</li>
+                        </ul>
+                        <div class="topic-meta"><span><i class="fa-regular fa-clock"></i> ১২ ঘন্টা</span> <span><i class="fa-regular fa-star"></i> লেভেল ৩</span></div>
+                    </div>
+                    <!-- 6 -->
+                    <div class="topic-card excel-topic">
+                        <h4>VBA & ম্যাক্রো</h4>
+                        <ul class="micro-topic-list">
+                            <li><i class="fa-regular fa-circle-check"></i> ম্যাক্রো রেকর্ডিং ও এডিটর</li>
+                            <li><i class="fa-regular fa-circle-check"></i> ভেরিয়েবল, লুপ, কন্ডিশন (IF, FOR, DO WHILE)</li>
+                            <li><i class="fa-regular fa-circle-check"></i> ইউজারফর্ম ও কন্ট্রোল তৈরি</li>
+                            <li><i class="fa-regular fa-circle-check"></i> ওয়ার্কবুক ইভেন্ট ও অটোমেশন</li>
+                        </ul>
+                        <div class="topic-meta"><span><i class="fa-regular fa-clock"></i> ১০ ঘন্টা</span> <span><i class="fa-regular fa-star"></i> লেভেল ৩</span></div>
+                    </div>
+                    <!-- 7 -->
+                    <div class="topic-card excel-topic">
+                        <h4>ড্যাশবোর্ড ডিজাইন</h4>
+                        <ul class="micro-topic-list">
+                            <li><i class="fa-regular fa-circle-check"></i> লেআউট ও থিমিং, শেপ ও আইকন</li>
+                            <li><i class="fa-regular fa-circle-check"></i> ক্যামেরা টুল ও ডায়নামিক এলিমেন্ট</li>
+                            <li><i class="fa-regular fa-circle-check"></i> স্ক্রোলবার, কম্বোবক্স ইন্টারঅ্যাকটিভিটি</li>
+                            <li><i class="fa-regular fa-circle-check"></i> এক্সেল ড্যাশবোর্ড প্রকল্প (সেলস)</li>
+                        </ul>
+                        <div class="topic-meta"><span><i class="fa-regular fa-clock"></i> ৮ ঘন্টা</span> <span><i class="fa-regular fa-gem"></i> প্রজেক্ট</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- connector -->
+            <div class="section-connector"><i class="fa-regular fa-circle-down"></i><i class="fa-solid fa-grip-lines"></i><i class="fa-regular fa-circle-down"></i><i class="fa-solid fa-grip-lines"></i><i class="fa-regular fa-circle-down"></i></div>
+
+            <!-- 📘 POWER BI সেকশন (বিস্তারিত টপিক) -->
+            <div class="tool-section">
+                <div class="tool-section-title title-powerbi"><i class="fa-brands fa-microsoft"></i> <span>Power BI · টপিক-ওয়াইজ সিলেবাস</span></div>
+                <div class="topic-grid">
+                    <div class="topic-card powerbi-topic">
+                        <h4>ডেটা ট্রান্সফর্ম (PQ)</h4>
+                        <ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> একাধিক উৎস থেকে ডেটা (SQL, Excel, ওয়েব)</li><li><i class="fa-regular fa-circle-check"></i> মের্জ, অ্যাপেন্ড, পিভট কলাম</li><li><i class="fa-regular fa-circle-check"></i> কন্ডিশনাল কলাম, কাস্টম ফাংশন</li><li><i class="fa-regular fa-circle-check"></i> ডেটা টাইপ ও এরর হ্যান্ডলিং</li></ul>
+                        <div class="topic-meta"><span>৮ ঘন্টা</span> <span>মৌলিক</span></div>
+                    </div>
+                    <div class="topic-card powerbi-topic">
+                        <h4>মডেলিং ও DAX</h4>
+                        <ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> স্টার স্কিমা, রিলেশনশিপ</li><li><i class="fa-regular fa-circle-check"></i> CALCULATE, FILTER, ALLSELECTED</li><li><i class="fa-regular fa-circle-check"></i> TIME INTELLIGENCE (DATESYTD, DATEADD)</li><li><i class="fa-regular fa-circle-check"></i> মেজার ও ক্যালকুলেটেড টেবিল</li></ul>
+                        <div class="topic-meta"><span>১২ ঘন্টা</span> <span>ইন্টারমিডিয়েট</span></div>
+                    </div>
+                    <div class="topic-card powerbi-topic">
+                        <h4>ভিজুয়াল ও রিপোর্ট</h4>
+                        <ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> স্ট্যাকড বার, লাইন, ম্যাপ, গেজ</li><li><i class="fa-regular fa-circle-check"></i> ড্রিলথ্রু, ড্রিলডাউন, বুকমার্ক</li><li><i class="fa-regular fa-circle-check"></i> কাস্টম ভিজুয়াল (এপেক্স চার্ট)</li><li><i class="fa-regular fa-circle-check"></i> আরএলএস ও পৃষ্ঠা নেভিগেশন</li></ul>
+                        <div class="topic-meta"><span>১০ ঘন্টা</span> <span>ইন্টারমিডিয়েট</span></div>
+                    </div>
+                    <div class="topic-card powerbi-topic">
+                        <h4>পাওয়ার বিআই সার্ভিস</h4>
+                        <ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> ওয়ার্কস্পেস, ড্যাশবোর্ড, অ্যাপ</li><li><i class="fa-regular fa-circle-check"></i> গেটওয়ে সেটআপ ও শিডিউল রিফ্রেশ</li><li><i class="fa-regular fa-circle-check"></i> ডেটা অ্যালার্ট ও সাবস্ক্রিপশন</li><li><i class="fa-regular fa-circle-check"></i> এম্বেড ও শেয়ারিং</li></ul>
+                        <div class="topic-meta"><span>৬ ঘন্টা</span> <span>অ্যাডভান্সড</span></div>
+                    </div>
+                    <div class="topic-card powerbi-topic">
+                        <h4>ডেভেলপার টুলস</h4>
+                        <ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> ট্যাবুলার এডিটর, DAX স্টুডিও</li><li><i class="fa-regular fa-circle-check"></i> পাইথন/আর স্ক্রিপ্ট ইন্টিগ্রেশন</li><li><i class="fa-regular fa-circle-check"></i> বিআই-তে এআই ভিজুয়াল (কী ইনফ্লুয়েন্সার)</li><li><i class="fa-regular fa-circle-check"></i> পিফর্মেন্স অ্যানালাইজার</li></ul>
+                        <div class="topic-meta"><span>৮ ঘন্টা</span> <span>অ্যাডভান্সড</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-connector"><i class="fa-regular fa-circle-down"></i><i class="fa-solid fa-grip-lines"></i><i class="fa-regular fa-circle-down"></i><i class="fa-solid fa-grip-lines"></i><i class="fa-regular fa-circle-down"></i></div>
+
+            <!-- 🐍 PYTHON সেকশন -->
+            <div class="tool-section">
+                <div class="tool-section-title title-python"><i class="fa-brands fa-python"></i> <span>Python · বিস্তারিত টপিক ম্যাপ</span></div>
+                <div class="topic-grid">
+                    <div class="topic-card python-topic"><h4>পাইথন কোর</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> ডাটা টাইপ, লিস্ট, টাপল, ডিকশনারি</li><li><i class="fa-regular fa-circle-check"></i> কন্ডিশন, লুপ, ফাংশন, ল্যামডা</li><li><i class="fa-regular fa-circle-check"></i> এরর হ্যান্ডলিং, ফাইল I/O</li><li><i class="fa-regular fa-circle-check"></i> কম্প্রিহেনশন, জেনারেটর</li></ul><div class="topic-meta"><span>১৫ ঘন্টা</span><span>লেভেল ১</span></div></div>
+                    <div class="topic-card python-topic"><h4>NumPy</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> ndarray, স্লাইসিং, ব্রডকাস্টিং</li><li><i class="fa-regular fa-circle-check"></i> ইউনিভার্সাল ফাংশন, বীজগণিত</li><li><i class="fa-regular fa-circle-check"></i> র্যান্ডম নম্বর, ব্রডকাস্টিং নিয়ম</li><li><i class="fa-regular fa-circle-check"></i> পারফরম্যান্স অপ্টিমাইজ</li></ul><div class="topic-meta"><span>৮ ঘন্টা</span><span>লেভেল ১</span></div></div>
+                    <div class="topic-card python-topic"><h4>Pandas সিরিজ</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> ডেটাফ্রেম, সিরিজ, ইন্ডেক্সিং</li><li><i class="fa-regular fa-circle-check"></i> groupby, agg, merge, concat</li><li><i class="fa-regular fa-circle-check"></i> মাল্টিইন্ডেক্স, রিশেপ (pivot, stack)</li><li><i class="fa-regular fa-circle-check"></i> মিসিং ডাটা হ্যান্ডলিং</li></ul><div class="topic-meta"><span>১২ ঘন্টা</span><span>লেভেল ২</span></div></div>
+                    <div class="topic-card python-topic"><h4>ভিজুয়ালাইজেশন</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> Matplotlib (ফিগার, অ্যাক্সেস, কাস্টমাইজ)</li><li><i class="fa-regular fa-circle-check"></i> Seaborn (স্ট্যাট প্লট, ক্যাটপ্লট, রিগ্রেশন)</li><li><i class="fa-regular fa-circle-check"></i> Plotly (ইন্টারঅ্যাকটিভ, ড্যাশ)</li><li><i class="fa-regular fa-circle-check"></i> টাইম সিরিজ ও হিটম্যাপ</li></ul><div class="topic-meta"><span>১২ ঘন্টা</span><span>লেভেল ২</span></div></div>
+                    <div class="topic-card python-topic"><h4>ডেটা ক্লিনিং</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> আউটলায়ার ডিটেকশন (IQR, Z-score)</li><li><i class="fa-regular fa-circle-check"></i> স্ট্রিং ম্যানিপুলেশন, regex</li><li><i class="fa-regular fa-circle-check"></i> ডেটাটাইম কনভার্শন, ফিচার ইঞ্জিনিয়ারিং</li><li><i class="fa-regular fa-circle-check"></i> ডুপ্লিকেট হ্যান্ডলিং, রি-ইনডেক্স</li></ul><div class="topic-meta"><span>১০ ঘন্টা</span><span>লেভেল ৩</span></div></div>
+                    <div class="topic-card python-topic"><h4>EDA প্রজেক্ট</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> টাইটানিক / রিটেল ডেটাসেট</li><li><i class="fa-regular fa-circle-check"></i> কোয়েরিটিভ অ্যানালাইসিস ও ইনসাইট</li><li><i class="fa-regular fa-circle-check"></i> রিপোর্ট জেনারেশন (Jupyter)</li><li><i class="fa-regular fa-circle-check"></i> উপস্থাপনযোগ্য গ্রাফ</li></ul><div class="topic-meta"><span>৮ ঘন্টা</span><span>ক্যাপস্টোন</span></div></div>
+                </div>
+            </div>
+
+            <div class="section-connector"><i class="fa-regular fa-circle-down"></i><i class="fa-solid fa-grip-lines"></i><i class="fa-regular fa-circle-down"></i><i class="fa-solid fa-grip-lines"></i><i class="fa-regular fa-circle-down"></i></div>
+
+            <!-- 🗃️ SQL সেকশন -->
+            <div class="tool-section">
+                <div class="tool-section-title title-sql"><i class="fa-solid fa-database"></i> <span>SQL · টপিক ভিত্তিক সিলেবাস</span></div>
+                <div class="topic-grid">
+                    <div class="topic-card sql-topic"><h4>SELECT কোয়েরি</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> WHERE, ORDER BY, DISTINCT, TOP</li><li><i class="fa-regular fa-circle-check"></i> LIKE, IN, BETWEEN, IS NULL</li><li><i class="fa-regular fa-circle-check"></i> অ্যাগ্রিগেট ফাংশন (COUNT, SUM, AVG)</li><li><i class="fa-regular fa-circle-check"></i> GROUP BY, HAVING</li></ul><div class="topic-meta"><span>৮ ঘন্টা</span><span>লেভেল ১</span></div></div>
+                    <div class="topic-card sql-topic"><h4>জয়েন ও সাবকোয়েরি</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> INNER, LEFT, RIGHT, FULL, CROSS JOIN</li><li><i class="fa-regular fa-circle-check"></i> সাবকোয়েরি (স্কেলার, টেবিল, করিলেটেড)</li><li><i class="fa-regular fa-circle-check"></i> EXISTS, ANY, ALL</li><li><i class="fa-regular fa-circle-check"></i> UNION, INTERSECT, EXCEPT</li></ul><div class="topic-meta"><span>১০ ঘন্টা</span><span>লেভেল ২</span></div></div>
+                    <div class="topic-card sql-topic"><h4>উইন্ডো ফাংশন</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> ROW_NUMBER, RANK, DENSE_RANK, NTILE</li><li><i class="fa-regular fa-circle-check"></i> LEAD, LAG, FIRST_VALUE, LAST_VALUE</li><li><i class="fa-regular fa-circle-check"></i> চলমান গড়, পার্টিশন বাই</li><li><i class="fa-regular fa-circle-check"></i> উইন্ডো ফ্রেম (ROWS/RANGE)</li></ul><div class="topic-meta"><span>৮ ঘন্টা</span><span>লেভেল ৩</span></div></div>
+                    <div class="topic-card sql-topic"><h4>CTE ও রিকার্সন</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> কমন টেবিল এক্সপ্রেশন (WITH)</li><li><i class="fa-regular fa-circle-check"></i> রিকার্সিভ CTE (হায়ারার্কি ডেটা)</li><li><i class="fa-regular fa-circle-check"></i> টেম্প টেবিল (#temp, @table)</li><li><i class="fa-regular fa-circle-check"></i> টেবিল ভেরিয়েবল ও ইনলাইন টেবিল</li></ul><div class="topic-meta"><span>৬ ঘন্টা</span><span>লেভেল ৩</span></div></div>
+                    <div class="topic-card sql-topic"><h4>ডেটাবেস ডিজাইন</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> নর্মালাইজেশন (1NF-3NF, BCNF)</li><li><i class="fa-regular fa-circle-check"></i> প্রাইমারি কী, ফরেন কী, ইনডেক্স</li><li><i class="fa-regular fa-circle-check"></i> ER ডায়াগ্রাম ও মডেলিং</li><li><i class="fa-regular fa-circle-check"></i> স্টোরড প্রোসিডিওর, ট্রিগার</li></ul><div class="topic-meta"><span>১০ ঘন্টা</span><span>লেভেল ৩</span></div></div>
+                    <div class="topic-card sql-topic"><h4>SQL + অন্যান্য টুল</h4><ul class="micro-topic-list"><li><i class="fa-regular fa-circle-check"></i> পাওয়ার বিআই-তে SQL সংযোগ</li><li><i class="fa-regular fa-circle-check"></i> পাইথন (sqlalchemy, pyodbc)</li><li><i class="fa-regular fa-circle-check"></i> Excel থেকে SQL ডাটা ইমপোর্ট</li><li><i class="fa-regular fa-circle-check"></i> সমন্বিত প্রকল্প: পাইথন+SQL+PBI</li></ul><div class="topic-meta"><span>১০ ঘন্টা</span><span>ক্যাপস্টোন</span></div></div>
+                </div>
+            </div>
+        </div>
+
+    
+
+    <!-- tiny js for micro interaction (no backend) -->
+    <script>
+        (function() {
+            const cards = document.querySelectorAll('.topic-card');
+            cards.forEach(card => {
+                card.addEventListener('click', (e) => {
+                    card.style.backgroundColor = '#1f3150';
+                    setTimeout(() => card.style.backgroundColor = '', 150);
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
